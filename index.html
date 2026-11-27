@@ -204,8 +204,8 @@
     document.getElementById('authorInfo').textContent = CONFIG.author;
     document.getElementById('footerText').textContent = CONFIG.author;
  
-    let photos = [];
-    let currentIndex = 0;
+   let photos = [];
+   let allPhotos = [];
  
     function esc(s) {
         return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -230,17 +230,21 @@
             const data = await res.json();
             if (data.error) throw new Error(data.error.message);
  
-            photos = data.files || [];
-            if (photos.length === 0) {
-                statusEl.textContent = "В папке пока нет фотографий или к ней не открыт общий доступ.";
-                return;
-            }
- 
-            const key = CONFIG.coverName.toLowerCase();
-            const cover = photos.find(p => p.name.toLowerCase().includes(key)) || photos[0];
-            document.getElementById('hero').style.backgroundImage = "url('" + thumbUrl(cover.id, 2000) + "')";
- 
-            document.getElementById('heroCount').textContent = plural(photos.length);
+            allPhotos = (data.files || []).sort((a, b) =>
+    a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
+if (allPhotos.length === 0) {
+    statusEl.textContent = "В папке пока нет фотографий или к ней не открыт общий доступ.";
+    return;
+}
+
+const key = CONFIG.coverName.toLowerCase();
+const coverFile = allPhotos.find(p => p.name.toLowerCase().includes(key));
+const cover = coverFile || allPhotos[0];
+document.getElementById('hero').style.backgroundImage = "url('" + thumbUrl(cover.id, 2000) + "')";
+
+photos = coverFile ? allPhotos.filter(p => p.id !== coverFile.id) : allPhotos;
+document.getElementById('heroCount').textContent = plural(allPhotos.length);
+            
             document.getElementById('downloadAllBtn').disabled = false;
             statusEl.style.display = 'none';
             renderGallery();
@@ -273,6 +277,7 @@
         const zip = new JSZip();
         const used = {};
         try {
+            const photos = allPhotos;
             for (let i = 0; i < photos.length; i++) {
                 info.textContent = "Скачиваю " + (i + 1) + " из " + photos.length + "...";
                 const res = await fetch(mediaUrl(photos[i].id));
