@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
-    <title>Фотогалерея</title>
+    <title>Учебные кадры</title>
     <style>
         :root {
             --bg: #18181a;
@@ -45,12 +45,13 @@
             z-index: 1;
         }
         .hero-content { position: relative; z-index: 2; max-width: 800px; }
-        .hero-date {
+        .hero-count {
             font-size: 14px;
             letter-spacing: 3px;
             text-transform: uppercase;
             margin-bottom: 16px;
             color: #f0dfd5;
+            min-height: 21px;
         }
         .hero-title {
             font-size: clamp(32px, 5vw, 60px);
@@ -89,7 +90,6 @@
             gap: 12px;
         }
         .toolbar-info { font-size: 13px; color: var(--muted); }
-        .toolbar-actions { display: flex; gap: 10px; flex-wrap: wrap; }
         .btn-action {
             padding: 8px 16px;
             font-size: 13px;
@@ -98,11 +98,10 @@
             color: var(--text);
             border-radius: 4px;
             cursor: pointer;
-            text-decoration: none;
             transition: 0.2s;
         }
-        .btn-action:hover { border-color: #7a5c4d; background: #2b2b2f; }
-        .btn-action.active { background: var(--chocolate); color: #fff; border-color: #754226; }
+        .btn-action:hover:not(:disabled) { border-color: #7a5c4d; background: #2b2b2f; }
+        .btn-action:disabled { opacity: 0.6; cursor: wait; }
         .container { max-width: 1440px; margin: 0 auto; padding: 24px; }
         .gallery { column-count: 3; column-gap: 16px; }
         @media (max-width: 900px) { .gallery { column-count: 2; } }
@@ -110,7 +109,6 @@
         .photo-card {
             break-inside: avoid;
             margin-bottom: 16px;
-            position: relative;
             overflow: hidden;
             background: var(--surface);
             cursor: zoom-in;
@@ -118,36 +116,6 @@
         }
         .photo-card img { width: 100%; display: block; transition: transform 0.4s ease; }
         .photo-card:hover img { transform: scale(1.02); }
-        .card-overlay {
-            position: absolute;
-            top: 10px;
-            right: 10px;
-            display: flex;
-            gap: 6px;
-            opacity: 0;
-            transition: opacity 0.2s;
-        }
-        .photo-card:hover .card-overlay,
-        .photo-card.is-fav .card-overlay { opacity: 1; }
-        @media (hover: none) { .card-overlay { opacity: 1; } }
-        .icon-btn {
-            width: 36px;
-            height: 36px;
-            border-radius: 50%;
-            border: none;
-            background: rgba(24, 24, 26, 0.8);
-            color: #fff;
-            font-size: 16px;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            text-decoration: none;
-            box-shadow: 0 2px 6px rgba(0,0,0,0.4);
-            transition: 0.2s;
-        }
-        .icon-btn:hover { background: var(--chocolate); }
-        .icon-btn.fav-active { background: #fff; color: #e53935; }
         .lightbox {
             position: fixed;
             inset: 0;
@@ -185,34 +153,30 @@
     </style>
 </head>
 <body>
-
+ 
 <header class="hero" id="hero">
     <div class="hero-content">
-        <div class="hero-date" id="shootDate"></div>
+        <div class="hero-count" id="heroCount"></div>
         <h1 class="hero-title" id="shootTitle"></h1>
         <div class="hero-author" id="authorInfo"></div>
         <a href="#gallerySection" class="btn-outline">Смотреть фотографии</a>
     </div>
 </header>
-
+ 
 <div class="toolbar" id="gallerySection">
-    <div class="toolbar-info" id="storageNotice"></div>
-    <div class="toolbar-actions">
-        <button class="btn-action" id="filterFavBtn" onclick="toggleFavFilter()">❤️ Избранное (<span id="favCount">0</span>)</button>
-        <button class="btn-action" onclick="copyFavorites()">📋 Скопировать список для ретуши</button>
-        <a class="btn-action" id="downloadAllLink" target="_blank" rel="noopener">⬇️ Открыть папку на Диске</a>
-    </div>
+    <div class="toolbar-info" id="toolbarInfo"></div>
+    <button class="btn-action" id="downloadAllBtn" onclick="downloadAll()" disabled>⬇️ Скачать все фото (ZIP)</button>
 </div>
-
+ 
 <main class="container">
     <div id="status" class="status-msg">Загрузка фотографий...</div>
     <div class="gallery" id="gallery"></div>
 </main>
-
+ 
 <footer>
     <span id="footerText"></span>
 </footer>
-
+ 
 <div class="lightbox" id="lightbox">
     <button class="lb-close" onclick="closeLightbox()">✕</button>
     <button class="lb-prev" onclick="changePhoto(-1)">‹</button>
@@ -220,43 +184,40 @@
     <button class="lb-next" onclick="changePhoto(1)">›</button>
     <div class="lb-caption" id="lbCaption"></div>
 </div>
-
+ 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script>
     const CONFIG = {
-        apiKey: "",
-        folderId: "",
-        title: "ФОТОСЕССИЯ",
-        date: "17.11.2026",
-        author: "Грудкин Андрей • breed.dry@gmail.com",
-        storageUntil: ""
+        apiKey: "AIzaSyBk_vT426ZfPQdXWZY0Fr7ewNo6gNGfrjM",
+        folderId: "1HXf5tITJ9kolM77pSBuYFYHkGWk1UsZY",
+        title: "Учебные кадры",
+        author: "Грудкин Андрей",
+        coverName: "SamuraiRthJp",
+        zipName: "uchebnye-kadry.zip"
     };
-
-    // Ссылки на Google Drive
+ 
     const thumbUrl = (id, size) => "https://drive.google.com/thumbnail?id=" + id + "&sz=w" + size;
-    const downloadUrl = (id) => "https://drive.google.com/uc?export=download&id=" + id;
-
-    document.title = CONFIG.title + " — " + CONFIG.date;
+    const mediaUrl = (id) => "https://www.googleapis.com/drive/v3/files/" + id + "?alt=media&key=" + CONFIG.apiKey;
+ 
+    document.title = CONFIG.title;
     document.getElementById('shootTitle').textContent = CONFIG.title;
-    document.getElementById('shootDate').textContent = CONFIG.date;
     document.getElementById('authorInfo').textContent = CONFIG.author;
     document.getElementById('footerText').textContent = CONFIG.author;
-    document.getElementById('storageNotice').textContent = CONFIG.storageUntil;
-    document.getElementById('downloadAllLink').href = "https://drive.google.com/drive/folders/" + CONFIG.folderId;
-
+ 
     let photos = [];
-    let favorites = [];
-    try {
-        favorites = JSON.parse(localStorage.getItem("fav_" + CONFIG.folderId) || "[]");
-    } catch (e) {
-        favorites = [];
-    }
-    let showOnlyFavs = false;
     let currentIndex = 0;
-
+ 
     function esc(s) {
         return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     }
-
+ 
+    function plural(n) {
+        const m10 = n % 10, m100 = n % 100;
+        if (m10 === 1 && m100 !== 11) return n + " фотография";
+        if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return n + " фотографии";
+        return n + " фотографий";
+    }
+ 
     async function loadPhotos() {
         const statusEl = document.getElementById('status');
         try {
@@ -264,121 +225,113 @@
             const url = "https://www.googleapis.com/drive/v3/files?q=" + encodeURIComponent(q) +
                 "&fields=" + encodeURIComponent("files(id,name)") +
                 "&orderBy=name&pageSize=1000&key=" + CONFIG.apiKey;
-
+ 
             const res = await fetch(url);
             const data = await res.json();
-
-            if (data.error) {
-                throw new Error(data.error.message);
-            }
-
+            if (data.error) throw new Error(data.error.message);
+ 
             photos = data.files || [];
             if (photos.length === 0) {
                 statusEl.textContent = "В папке пока нет фотографий или к ней не открыт общий доступ.";
                 return;
             }
-
-            document.getElementById('hero').style.backgroundImage = "url('" + thumbUrl(photos[0].id, 2000) + "')";
+ 
+            const key = CONFIG.coverName.toLowerCase();
+            const cover = photos.find(p => p.name.toLowerCase().includes(key)) || photos[0];
+            document.getElementById('hero').style.backgroundImage = "url('" + thumbUrl(cover.id, 2000) + "')";
+ 
+            document.getElementById('heroCount').textContent = plural(photos.length);
+            document.getElementById('downloadAllBtn').disabled = false;
             statusEl.style.display = 'none';
-            updateFavCounter();
             renderGallery();
         } catch (err) {
             statusEl.innerHTML = "Ошибка загрузки: " + esc(err.message) +
                 "<br>Проверьте API Key, ID папки и общий доступ по ссылке.";
         }
     }
-
+ 
     function renderGallery() {
         const gallery = document.getElementById('gallery');
         gallery.innerHTML = '';
-        const list = showOnlyFavs ? photos.filter(p => favorites.includes(p.name)) : photos;
-
-        list.forEach((photo) => {
-            const isFav = favorites.includes(photo.name);
+        photos.forEach((photo) => {
             const card = document.createElement('div');
-            card.className = "photo-card" + (isFav ? " is-fav" : "");
-
-            card.innerHTML =
-                '<img src="' + thumbUrl(photo.id, 1000) + '" alt="' + esc(photo.name) + '" loading="lazy" referrerpolicy="no-referrer">' +
-                '<div class="card-overlay">' +
-                    '<button class="icon-btn fav-btn' + (isFav ? ' fav-active' : '') + '" title="В избранное">♥</button>' +
-                    '<a class="icon-btn dl-btn" href="' + downloadUrl(photo.id) + '" target="_blank" rel="noopener" title="Скачать">↓</a>' +
-                '</div>';
-
+            card.className = "photo-card";
+            card.innerHTML = '<img src="' + thumbUrl(photo.id, 1000) + '" alt="' + esc(photo.name) + '" loading="lazy">';
             card.addEventListener('click', () => openLightbox(photo.id));
-            card.querySelector('.fav-btn').addEventListener('click', (e) => toggleFavorite(e, photo.name));
-            card.querySelector('.dl-btn').addEventListener('click', (e) => e.stopPropagation());
-
             gallery.appendChild(card);
         });
     }
-
-    function toggleFavorite(e, fileName) {
-        e.stopPropagation();
-        if (favorites.includes(fileName)) {
-            favorites = favorites.filter(f => f !== fileName);
-        } else {
-            favorites.push(fileName);
-        }
-        try {
-            localStorage.setItem("fav_" + CONFIG.folderId, JSON.stringify(favorites));
-        } catch (err) {}
-        updateFavCounter();
-        renderGallery();
-    }
-
-    function updateFavCounter() {
-        document.getElementById('favCount').textContent = favorites.length;
-    }
-
-    function toggleFavFilter() {
-        showOnlyFavs = !showOnlyFavs;
-        document.getElementById('filterFavBtn').classList.toggle('active', showOnlyFavs);
-        renderGallery();
-    }
-
-    function copyFavorites() {
-        if (favorites.length === 0) {
-            alert('Вы еще не отметили ни одной фотографии сердечком.');
+ 
+    async function downloadAll() {
+        const btn = document.getElementById('downloadAllBtn');
+        const info = document.getElementById('toolbarInfo');
+        if (typeof JSZip === "undefined") {
+            info.textContent = "Не загрузилась библиотека для ZIP. Обновите страницу.";
             return;
         }
-        const text = "Отобранные фото (" + favorites.length + " шт.):\n" + favorites.join("\n");
-        navigator.clipboard.writeText(text).then(() => {
-            alert('Список имен файлов скопирован! Отправьте его фотографу в мессенджер.');
-        });
+        btn.disabled = true;
+        const zip = new JSZip();
+        const used = {};
+        try {
+            for (let i = 0; i < photos.length; i++) {
+                info.textContent = "Скачиваю " + (i + 1) + " из " + photos.length + "...";
+                const res = await fetch(mediaUrl(photos[i].id));
+                if (!res.ok) throw new Error("не удалось скачать " + photos[i].name + " (код " + res.status + ")");
+                let name = photos[i].name;
+                if (used[name]) {
+                    const dot = name.lastIndexOf('.');
+                    name = dot > 0 ? name.slice(0, dot) + "_" + used[name] + name.slice(dot) : name + "_" + used[name];
+                }
+                used[photos[i].name] = (used[photos[i].name] || 0) + 1;
+                zip.file(name, await res.blob());
+            }
+            info.textContent = "Собираю архив...";
+            const blob = await zip.generateAsync({ type: "blob", compression: "STORE" });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = CONFIG.zipName;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+            info.textContent = "Готово! Архив сохранён.";
+        } catch (err) {
+            info.textContent = "Ошибка: " + err.message;
+        }
+        btn.disabled = false;
     }
-
+ 
     function openLightbox(photoId) {
         currentIndex = photos.findIndex(p => p.id === photoId);
         updateLightbox();
         document.getElementById('lightbox').classList.add('open');
     }
-
+ 
     function closeLightbox() {
         document.getElementById('lightbox').classList.remove('open');
     }
-
+ 
     function changePhoto(step) {
         currentIndex = (currentIndex + step + photos.length) % photos.length;
         updateLightbox();
     }
-
+ 
     function updateLightbox() {
         const photo = photos[currentIndex];
         document.getElementById('lbImg').src = thumbUrl(photo.id, 2000);
         document.getElementById('lbCaption').textContent =
             photo.name + " (" + (currentIndex + 1) + " из " + photos.length + ")";
     }
-
+ 
     document.addEventListener('keydown', (e) => {
         if (!document.getElementById('lightbox').classList.contains('open')) return;
         if (e.key === 'Escape') closeLightbox();
         if (e.key === 'ArrowRight') changePhoto(1);
         if (e.key === 'ArrowLeft') changePhoto(-1);
     });
-
+ 
     loadPhotos();
 </script>
-
+ 
 </body>
 </html>
